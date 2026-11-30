@@ -308,5 +308,24 @@ describe('Menu.Keyboard', () => {
     keyDown(container, KeyCode.RIGHT);
     isActive(container, 0);
   });
+
+  it('navigates items whose keys contain quotes, backslashes, or newlines', () => {
+    const { container } = render(
+      <Menu mode="inline">
+        <MenuItem key="men's">Men&apos;s</MenuItem>
+        <MenuItem key={'C:\\Users\\'}>Windows Path</MenuItem>
+        <MenuItem key={'line1\nline2'}>Multiline</MenuItem>
+      </Menu>,
+    );
+
+    keyDown(container, KeyCode.DOWN);
+    isActive(container, 0);
+
+    keyDown(container, KeyCode.DOWN);
+    isActive(container, 1);
+
+    keyDown(container, KeyCode.DOWN);
+    isActive(container, 2);
+  });
 });
 /* eslint-enable */

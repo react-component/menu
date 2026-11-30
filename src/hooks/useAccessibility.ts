@@ -149,8 +149,16 @@ export const refreshElements = (keys: string[], id: string) => {
   const key2element = new Map<string, HTMLElement>();
   const element2key = new Map<HTMLElement, string>();
 
+  const id2element = new Map<string, HTMLElement>();
+  document.querySelectorAll<HTMLElement>('[data-menu-id]').forEach(el => {
+    const menuId = el.getAttribute('data-menu-id');
+    if (menuId !== null && !id2element.has(menuId)) {
+      id2element.set(menuId, el);
+    }
+  });
+
   keys.forEach(key => {
-    const element = document.querySelector(`[data-menu-id='${getMenuId(id, key)}']`) as HTMLElement;
+    const element = id2element.get(getMenuId(id, key));
 
     if (element) {
       elements.add(element);
