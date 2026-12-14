@@ -10,6 +10,7 @@ import useActive from './hooks/useActive';
 import useDirectionStyle from './hooks/useDirectionStyle';
 import Icon from './Icon';
 import type { MenuInfo, ItemData, MenuItemType } from './interface';
+import { getFocusTarget } from './utils/commonUtil';
 import { warnItemProp } from './utils/warnUtil';
 
 export interface MenuItemProps
@@ -186,6 +187,11 @@ const InternalMenuItem = React.forwardRef((props: MenuItemProps, ref: React.Ref<
     onKeyDown?.(e);
 
     if (!mergedDisabled && e.which === KeyCode.ENTER) {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.('a[href]')) {
+        return;
+      }
+
       const info = getEventInfo(e);
 
       // Legacy. Key will also trigger click event
@@ -199,6 +205,14 @@ const InternalMenuItem = React.forwardRef((props: MenuItemProps, ref: React.Ref<
    * We should manually trigger an active
    */
   const onInternalFocus: React.FocusEventHandler<HTMLLIElement> = e => {
+    if (e.target === elementRef.current) {
+      const link = getFocusTarget(elementRef.current);
+      if (link && link !== elementRef.current) {
+        link.focus({ preventScroll: true });
+        return;
+      }
+    }
+
     onActive(eventKey);
     onFocus?.(e);
   };

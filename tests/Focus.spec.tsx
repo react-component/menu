@@ -1,6 +1,6 @@
 /* eslint-disable no-undef */
 import { act, fireEvent, render } from '@testing-library/react';
-import { spyElementPrototypes } from '@rc-component/util';
+import { spyElementPrototypes, KeyCode } from '@rc-component/util';
 import React from 'react';
 import Menu, { MenuItem, MenuItemGroup, MenuRef, SubMenu } from '../src';
 
@@ -185,6 +185,118 @@ describe('Focus', () => {
 
     expect(document.activeElement).toBe(getByTitle('Submenu'));
     expect(getByTestId('sub-menu')).toHaveClass('rc-menu-submenu-active');
+  });
+
+  it('should focus anchor link inside menu item through ref', async () => {
+    const menuRef = React.createRef<MenuRef>();
+    const { container } = await act(async () =>
+      render(
+        <Menu ref={menuRef}>
+          <MenuItem key="light">
+            <a href="https://ant.design">Light</a>
+          </MenuItem>
+        </Menu>,
+      ),
+    );
+
+    act(() => menuRef.current.focus());
+
+    const anchor = container.querySelector('a');
+    expect(document.activeElement).toBe(anchor);
+    expect(container.querySelector('.rc-menu-item')).toHaveClass('rc-menu-item-active');
+  });
+
+  it('should delegate focus to anchor link when menu item li is focused', async () => {
+    const onFocus = jest.fn();
+    const { container } = await act(async () =>
+      render(
+        <Menu>
+          <MenuItem key="light" onFocus={onFocus}>
+            <a href="https://ant.design">Light</a>
+          </MenuItem>
+        </Menu>,
+      ),
+    );
+
+    const anchor = container.querySelector('a');
+    const focusSpy = jest.spyOn(anchor, 'focus');
+
+    fireEvent.focus(container.querySelector('.rc-menu-item'));
+
+    expect(document.activeElement).toBe(anchor);
+    expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(onFocus.mock.calls[0][0].target).toBe(anchor);
+  });
+
+  it('should preserve preventScroll option when focusing through ref', async () => {
+    const menuRef = React.createRef<MenuRef>();
+    const { container } = await act(async () =>
+      render(
+        <Menu ref={menuRef}>
+          <MenuItem key="light">
+            <a href="https://ant.design">Light</a>
+          </MenuItem>
+        </Menu>,
+      ),
+    );
+
+    const anchor = container.querySelector('a');
+    const focusSpy = jest.spyOn(anchor, 'focus');
+
+    act(() => menuRef.current.focus({ preventScroll: true }));
+
+    expect(document.activeElement).toBe(anchor);
+    expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
+  it('should invoke click/select only once on Enter for anchor item and retain ordinary item activation', async () => {
+    const menuRef = React.createRef<MenuRef>();
+    const onClick = jest.fn();
+    const onSelect = jest.fn();
+    const onDeselect = jest.fn();
+
+    const { container } = await act(async () =>
+      render(
+        <Menu ref={menuRef} multiple onClick={onClick} onSelect={onSelect} onDeselect={onDeselect}>
+          <MenuItem key="light">
+            <a href="https://ant.design">Light</a>
+          </MenuItem>
+          <MenuItem key="normal">Normal</MenuItem>
+        </Menu>,
+      ),
+    );
+
+    act(() => menuRef.current.focus());
+
+    const anchor = container.querySelector('a');
+    expect(document.activeElement).toBe(anchor);
+
+    // Pressing Enter on focused anchor should not duplicate click via keydown + native click
+    const keyDownNotPrevented = fireEvent.keyDown(anchor, {
+      which: KeyCode.ENTER,
+      keyCode: KeyCode.ENTER,
+      key: 'Enter',
+    });
+    expect(keyDownNotPrevented).toBe(true);
+    expect(onClick).not.toHaveBeenCalled();
+
+    const clickNotPrevented = fireEvent.click(anchor);
+    expect(clickNotPrevented).toBe(true);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onDeselect).not.toHaveBeenCalled();
+
+    // Ordinary item without anchor should still activate via Enter keyDown
+    const items = container.querySelectorAll('.rc-menu-item');
+    const normalItem = items[1];
+    fireEvent.keyDown(normalItem, {
+      which: KeyCode.ENTER,
+      keyCode: KeyCode.ENTER,
+      key: 'Enter',
+    });
+    expect(onClick).toHaveBeenCalledTimes(2);
+    expect(onSelect).toHaveBeenCalledTimes(2);
   });
 });
 /* eslint-enable */
