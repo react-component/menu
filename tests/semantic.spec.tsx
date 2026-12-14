@@ -26,8 +26,8 @@ describe('semantic', () => {
       listTitle: 'test-list-title',
     };
     const testStyles = {
-      list: { color: 'red' },
-      listTitle: { color: 'blue' },
+      list: { color: 'rgb(255, 0, 0)' },
+      listTitle: { color: 'rgb(0, 0, 255)' },
     };
     const { container } = render(
       <Menu openKeys={['s1']}>
@@ -86,8 +86,8 @@ describe('semantic', () => {
       listTitle: 'test-list-title',
     };
     const testStyles = {
-      list: { color: 'red' },
-      listTitle: { color: 'blue' },
+      list: { color: 'rgb(255, 0, 0)' },
+      listTitle: { color: 'rgb(0, 0, 255)' },
     };
     const { container } = render(
       <Menu onClick={() => console.log('click')} classNames={testClassNames} styles={testStyles}>

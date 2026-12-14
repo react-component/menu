@@ -395,7 +395,7 @@ describe('SubMenu', () => {
 
     const { container } = render(<App />);
     expect(container.querySelector('.rc-menu')).toHaveStyle({
-      backgroundColor: 'black',
+      backgroundColor: 'rgb(0, 0, 0)',
     });
   });
 
@@ -409,7 +409,7 @@ describe('SubMenu', () => {
     );
 
     expect(container.querySelector('.rc-menu-item')).toHaveStyle({
-      color: 'red',
+      color: 'rgb(255, 0, 0)',
     });
   });
 
