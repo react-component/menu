@@ -61,7 +61,7 @@ describe('MenuItem', () => {
     );
 
     fireEvent.click(container.querySelector('.xx'));
-    expect(handleSelect).not.toBeCalled();
+    expect(handleSelect).not.toHaveBeenCalled();
   });
 
   describe('menuItem events', () => {
