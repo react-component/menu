@@ -1,4 +1,4 @@
-import { KeyCode, getFocusNodeList, raf } from '@rc-component/util';
+import { KeyCode, getFocusNodeList, getShadowRoot, raf } from '@rc-component/util';
 import * as React from 'react';
 import { getMenuId } from '../context/IdContext';
 import type { MenuMode } from '../interface';
@@ -88,8 +88,8 @@ function findContainerUL(element: HTMLElement): HTMLUListElement {
 /**
  * Find focused element within element set provided
  */
-function getFocusElement(activeElement: HTMLElement, elements: Set<HTMLElement>): HTMLElement {
-  let current = activeElement || document.activeElement;
+function getFocusElement(activeElement: Element, elements: Set<HTMLElement>): HTMLElement {
+  let current = activeElement;
 
   while (current) {
     if (elements.has(current as any)) {
@@ -144,13 +144,19 @@ function getNextFocusElement(
   return sameLevelFocusableMenuElementList[focusIndex];
 }
 
-export const refreshElements = (keys: string[], id: string) => {
+export const refreshElements = (keys: string[], id: string, container: HTMLElement) => {
+  const shadowRoot = getShadowRoot(container);
+  const ownerDocument = container?.ownerDocument ?? document;
   const elements = new Set<HTMLElement>();
   const key2element = new Map<string, HTMLElement>();
   const element2key = new Map<HTMLElement, string>();
 
   keys.forEach(key => {
-    const element = document.querySelector(`[data-menu-id='${getMenuId(id, key)}']`) as HTMLElement;
+    // Popup menus can be portaled out of the shadow root.
+    const selector = `[data-menu-id='${getMenuId(id, key)}']`;
+    const element =
+      shadowRoot?.querySelector<HTMLElement>(selector) ??
+      ownerDocument.querySelector<HTMLElement>(selector);
 
     if (element) {
       elements.add(element);
@@ -159,7 +165,7 @@ export const refreshElements = (keys: string[], id: string) => {
     }
   });
 
-  return { elements, key2element, element2key };
+  return { elements, key2element, element2key, shadowRoot, ownerDocument };
 };
 
 export function useAccessibility<T extends HTMLElement>(
@@ -206,11 +212,12 @@ export function useAccessibility<T extends HTMLElement>(
     if ([...ArrowKeys, ENTER, ESC, HOME, END].includes(which)) {
       const keys = getKeys();
 
-      let refreshedElements = refreshElements(keys, id);
-      const { elements, key2element, element2key } = refreshedElements;
+      let refreshedElements = refreshElements(keys, id, containerRef.current);
+      const { elements, key2element, element2key, shadowRoot, ownerDocument } = refreshedElements;
 
       // First we should find current focused MenuItem/SubMenu element
-      const activeElement = key2element.get(activeKey);
+      const activeElement =
+        key2element.get(activeKey) ?? shadowRoot?.activeElement ?? ownerDocument.activeElement;
       const focusMenuElement = getFocusElement(activeElement, elements);
       const focusMenuKey = element2key.get(focusMenuElement);
 
@@ -298,10 +305,11 @@ export function useAccessibility<T extends HTMLElement>(
         cleanRaf();
         rafRef.current = raf(() => {
           // Async should resync elements
-          refreshedElements = refreshElements(keys, id);
+          refreshedElements = refreshElements(keys, id, containerRef.current);
 
           const controlId = focusMenuElement.getAttribute('aria-controls');
-          const subQueryContainer = document.getElementById(controlId);
+          const subQueryContainer =
+            shadowRoot?.getElementById(controlId) ?? ownerDocument.getElementById(controlId);
 
           // Get sub focusable menu item
           const targetElement = getNextFocusElement(subQueryContainer, refreshedElements.elements);

@@ -1,6 +1,6 @@
 /* eslint-disable no-undef */
 import { act, fireEvent, render } from '@testing-library/react';
-import { spyElementPrototypes } from '@rc-component/util';
+import { KeyCode, spyElementPrototypes } from '@rc-component/util';
 import React from 'react';
 import Menu, { MenuItem, MenuItemGroup, MenuRef, SubMenu } from '../src';
 
@@ -66,6 +66,32 @@ describe('Focus', () => {
     const firstFocusableItem = getByTestId('first-focusable');
     expect(document.activeElement).toBe(firstFocusableItem);
     expect(firstFocusableItem).toHaveClass('rc-menu-item-active');
+  });
+
+  it('finds and navigates items inside a shadow root', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = host.attachShadow({ mode: 'open' });
+    const container = root.appendChild(document.createElement('div'));
+    const ref = React.createRef<MenuRef>();
+    const { unmount } = render(
+      <Menu ref={ref} mode="inline">
+        <MenuItem key="first">First</MenuItem>
+        <MenuItem key="second">Second</MenuItem>
+      </Menu>,
+      { container },
+    );
+    try {
+      const [first, second] = container.querySelectorAll('.rc-menu-item');
+      expect(ref.current.findItem({ key: 'second' })).toBe(second);
+      act(() => ref.current.focus());
+      expect(root.activeElement).toBe(first);
+      fireEvent.keyDown(first, { which: KeyCode.DOWN, keyCode: KeyCode.DOWN });
+      act(() => jest.runAllTimers());
+      expect(root.activeElement).toBe(second);
+    } finally {
+      unmount();
+      host.remove();
+    }
   });
 
   it('should focus active item through ref', async () => {
