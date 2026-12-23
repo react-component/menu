@@ -392,7 +392,11 @@ const Menu = React.forwardRef<MenuRef, MenuProps>((props, ref) => {
       list: containerRef.current,
       focus: options => {
         const keys = getKeys();
-        const { elements, key2element, element2key } = refreshElements(keys, uuid);
+        const { elements, key2element, element2key } = refreshElements(
+          keys,
+          uuid,
+          containerRef.current,
+        );
         const focusableElements = getFocusableElements(containerRef.current, elements);
 
         let shouldFocusKey: string;
@@ -411,7 +415,7 @@ const Menu = React.forwardRef<MenuRef, MenuProps>((props, ref) => {
       },
       findItem: ({ key: itemKey }) => {
         const keys = getKeys();
-        const { key2element } = refreshElements(keys, uuid);
+        const { key2element } = refreshElements(keys, uuid, containerRef.current);
         return key2element.get(itemKey) || null;
       },
     };
