@@ -218,6 +218,7 @@ export function useAccessibility<T extends HTMLElement>(
 
       // Some mode do not have fully arrow operation like inline
       if (!offsetObj && which !== HOME && which !== END) {
+        originOnKeyDown?.(e);
         return;
       }
 

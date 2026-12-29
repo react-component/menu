@@ -44,6 +44,22 @@ describe('Menu.Keyboard', () => {
     });
   }
 
+  it.each([
+    ['inline', KeyCode.LEFT],
+    ['inline', KeyCode.RIGHT],
+    ['inline', KeyCode.ESC],
+    ['horizontal', KeyCode.UP],
+  ] as const)('forwards unhandled %s key %s without preventing default', (mode, which) => {
+    const onKeyDown = jest.fn();
+    const { getByRole } = render(
+      <Menu mode={mode} onKeyDown={onKeyDown} items={[{ key: 'one', label: 'One' }]} />,
+    );
+
+    expect(fireEvent.keyDown(getByRole('menu'), { which, keyCode: which })).toBe(true);
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    expect(onKeyDown.mock.calls[0][0].which).toBe(which);
+  });
+
   it.each([1, 2])('consumes submenu Escape at depth %s but lets root Escape bubble', depth => {
     const onOpenChange = jest.fn();
     const onWindowKeyDown = jest.fn();
